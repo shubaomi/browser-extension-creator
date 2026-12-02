@@ -15,7 +15,7 @@ Create cross-browser extensions with a structured 5-phase workflow.
 - **Manifest V3 only** — All browsers now support MV3. Never use V2.
 - **Minimum permissions** — Only request what you actually need. Fewer permissions = more trust.
 - **Service worker lifecycle** — Background scripts terminate when idle. Never rely on in-memory state.
-- **Use `browser.*` namespace** — Firefox/Safari standard. Add `webextension-polyfill` for Chrome compatibility.
+- For a single Chromium target, use its native extension API. For multiple targets, choose a shared API layer only where the extension needs one.
 - **No remote code** — All JS must be bundled locally in MV3.
 
 ---
@@ -27,6 +27,51 @@ Determine what the user needs:
 - **Mode A: New Extension** — Build from scratch → Go to Phase 1
 - **Mode B: Modify Existing** — User has existing extension code → Ask to see it
 - **Mode C: Question Only** — User has a specific question → Answer directly
+
+### First popup on Chromium
+
+For “click the button and show the current tab title”, save these three UTF-8 files together. The action grants temporary access to the current tab. This popup needs no build, background worker, host list or storage.
+
+`manifest.json`
+
+```json
+{
+  "manifest_version": 3,
+  "name": "Tab Title",
+  "version": "1.0.0",
+  "permissions": ["activeTab"],
+  "action": { "default_popup": "popup.html" }
+}
+```
+
+`popup.html`
+
+```html
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Current tab</title>
+<p id="title" role="status">Reading title…</p>
+<script src="popup.js"></script>
+</html>
+```
+
+`popup.js`
+
+```javascript
+async function showTitle() {
+  const output = document.querySelector("#title");
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    output.textContent = tab?.title || "Title unavailable on this tab.";
+  } catch {
+    output.textContent = "Could not read this tab.";
+  }
+}
+showTitle();
+```
+
+Load the folder unpacked, visit a normal web page with a known title, and click the extension action. Compare the popup text with the tab title. If an extra feature needs optional access, request it from that feature's user gesture and keep this basic popup usable on refusal. For a cross-browser request, name each browser/version actually exercised and mark remaining targets untested.
 
 ### Mode B: Modifying Existing
 
@@ -85,7 +130,7 @@ src/manifest/
 | Feature | Chrome | Edge | Firefox | Safari |
 |---------|--------|------|---------|--------|
 | Manifest V3 | ✅ | ✅ | ✅ | ✅ |
-| Service Worker | ✅ | ✅ | ✅ | ✅ |
+| Background runtime | MV3 service worker | MV3 service worker | Check target manifest/background scripts | Check target Safari version |
 | browser.* API | +polyfill | +polyfill | ✅ | ✅ |
 | Bookmarks API | ✅ | ✅ | ✅ | ✅ |
 

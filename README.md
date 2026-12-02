@@ -31,7 +31,7 @@ Example extensions you can build:
 ### Prerequisites
 
 - [Claude Code](https://claude.ai/code) installed
-- Node.js (for building with Vite)
+- Node.js for Vite-based projects. The three-file tab-title popup in [SKILL.md](SKILL.md#first-popup-on-chromium) runs directly as an unpacked extension.
 
 ### Install the skill
 
